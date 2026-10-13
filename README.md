@@ -1,6 +1,5 @@
 # Duc-Service
-[![Docker Build Status](https://img.shields.io/docker/cloud/build/mkoestler/duc-service.svg)](https://hub.docker.com/r/mkoestler/duc-service/)
-[![Docker Automated build](https://img.shields.io/docker/cloud/automated/mkoestler/duc-service.svg)](https://hub.docker.com/r/mkoestler/duc-service/)
+[![Docker Image Version](https://img.shields.io/docker/v/mkoestler/duc-service)](https://hub.docker.com/r/mkoestler/duc-service/)
 [![Docker Pulls](https://img.shields.io/docker/pulls/mkoestler/duc-service.svg)](https://hub.docker.com/r/mkoestler/duc-service/)
 [![Docker Image Size](https://img.shields.io/docker/image-size/mkoestler/duc-service?sort=date)](https://hub.docker.com/r/mkoestler/duc-service/)
 
@@ -32,18 +31,18 @@ A cron-expression that determines when an automatic scan is started.
 
 ## Developing
 
-### With docker-compose
+### With docker compose
 Build:
 ```
-docker-compose build
+docker compose build
 ```
 
 Run:
 ```
-docker-compose up --build --detach
+docker compose up --build --detach
 ```
 
-### Without docker-compose
+### Without docker compose
 Build:
 ```
 docker build . -t duc-service

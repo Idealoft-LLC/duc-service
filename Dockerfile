@@ -1,31 +1,33 @@
-ARG UBUNTU_VERSION=18.04
+# Pinned by digest: ubuntu:24.04 as of 2026-10-12.
+ARG UBUNTU_IMAGE=ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55
 
 ####################################
 # Temporary image for building Duc #
 ####################################
 
-FROM ubuntu:${UBUNTU_VERSION} AS build
+FROM ${UBUNTU_IMAGE} AS build
 
-ARG DUC_VERSION=1.4.4
+ARG DUC_VERSION=1.4.6
 
 RUN apt-get update -qq \
- && apt-get install -qq --no-install-recommends \
+ && apt-get install -y -qq --no-install-recommends \
         build-essential \
+        ca-certificates \
         checkinstall \
+        curl \
         libcairo2-dev \
         libncursesw5-dev \
         libpango1.0-dev \
         libtokyocabinet-dev \
         pkg-config \
-        wget \
  && rm -rf /var/lib/apt/lists/*
 
-ADD https://github.com/zevv/duc/releases/download/${DUC_VERSION}/duc-${DUC_VERSION}.tar.gz .
+ADD --checksum=sha256:e91592e367f3f8be671899660756b25e2c37f316c42ebd2a36dd684be3e2f25a https://github.com/zevv/duc/releases/download/${DUC_VERSION}/duc-${DUC_VERSION}.tar.gz .
 
 RUN tar xzf duc-${DUC_VERSION}.tar.gz \
  && cd duc-${DUC_VERSION} \
  && ./configure \
- && make \
+ && make -j"$(nproc)" \
  && checkinstall --install=no --default \
  && cp duc_${DUC_VERSION}-*.deb /duc.deb
 
@@ -33,7 +35,8 @@ RUN tar xzf duc-${DUC_VERSION}.tar.gz \
 # Final image for running Duc #
 ###############################
 
-FROM ubuntu:${UBUNTU_VERSION}
+FROM ${UBUNTU_IMAGE}
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 ARG BUILD_DATE
 ARG VCS_REF
@@ -46,10 +49,9 @@ LABEL maintainer="Maximilian Köstler <maximilian@koestler.dev>" \
 COPY --from=build /duc.deb /
 
 RUN dpkg -i /duc.deb \
- && rm /duc.deb
-
-RUN apt-get update -qq \
- && apt-get install -qq --no-install-recommends \
+ && rm /duc.deb \
+ && apt-get update -qq \
+ && apt-get install -y -qq --no-install-recommends \
         cron \
         fcgiwrap \
         libcairo2 \
@@ -58,12 +60,8 @@ RUN apt-get update -qq \
         libtokyocabinet9 \
         nginx \
  && rm -rf /var/lib/apt/lists/* \
- && rm -rf /var/www/html/*
-
-# storage locaction for the database
-RUN mkdir -p /database
-# mount point for directories to index
-RUN mkdir -p /scan
+ && rm -rf /var/www/html/* \
+ && mkdir -p /database /scan
 
 COPY app/nginx.conf /etc/nginx/nginx.conf
 COPY app/ducrc /etc/ducrc
@@ -71,6 +69,7 @@ COPY app/ducrc /etc/ducrc
 COPY app/duc.cgi /var/www/html/duc.cgi
 COPY app/manual_scan.cgi /var/www/html/manual_scan.cgi
 COPY app/log.cgi /var/www/html/log.cgi
+COPY app/treemap.html app/treemap.cgi /var/www/html/
 
 COPY app/startup.sh /startup.sh
 COPY app/scan.sh /scan.sh
@@ -83,4 +82,4 @@ EXPOSE 80
 
 STOPSIGNAL SIGTERM
 
-CMD /startup.sh
+CMD ["/startup.sh"]
