@@ -11,7 +11,7 @@ echo "Starting initial recursive scan in the background (now: $(date))"
 /scan.sh &
 
 # Basic validation for SCHEDULE (5 fields). If invalid, fallback to midnight.
-if ! echo "$SCHEDULE" | awk 'NF==5' >/dev/null 2>&1; then
+if ! echo "$SCHEDULE" | awk 'NF==5 {ok=1} END {exit !ok}'; then
 	echo "Invalid SCHEDULE '$SCHEDULE' - falling back to '0 0 * * *'" | tee -a "$LOG_FILE"
 	SCHEDULE="0 0 * * *"
 fi
@@ -30,9 +30,11 @@ cron
 
 echo "Launching webserver"
 rm -f /var/run/fcgiwrap.socket
-nohup fcgiwrap -s unix:/var/run/fcgiwrap.socket &
+# Four workers, so a slow treemap.cgi call doesn't hold up the other pages.
+nohup fcgiwrap -c 4 -s unix:/var/run/fcgiwrap.socket &
 while ! [ -S /var/run/fcgiwrap.socket ]; do sleep .2; done
 chmod 777 /var/run/fcgiwrap.socket
 test -f nohup.out && rm -f ./nohup.out
 
-nginx
+# exec, so nginx is PID 1 and a SIGTERM stops the container at once.
+exec nginx
